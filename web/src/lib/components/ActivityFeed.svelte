@@ -10,10 +10,10 @@
   };
 
   const colorMap: Record<string, { bg: string; label: string }> = {
-    stt: { bg: "bg-cyan-950", label: "text-cyan-400" },
-    agent: { bg: "bg-purple-950", label: "text-purple-400" },
-    tts: { bg: "bg-orange-950", label: "text-orange-400" },
-    tool: { bg: "bg-blue-950", label: "text-blue-400" },
+    stt: { bg: "bg-cyan-500/10 backdrop-blur-md border border-cyan-500/20 shadow-sm", label: "text-cyan-400" },
+    agent: { bg: "bg-purple-500/10 backdrop-blur-md border border-purple-500/20 shadow-sm", label: "text-purple-400" },
+    tts: { bg: "bg-orange-500/10 backdrop-blur-md border border-orange-500/20 shadow-sm", label: "text-orange-400" },
+    tool: { bg: "bg-emerald-500/10 backdrop-blur-md border border-emerald-500/20 shadow-sm", label: "text-emerald-400" },
   };
 </script>
 
@@ -22,7 +22,7 @@
   {#if $activities.length > 0}
     <button
       onclick={() => activities.clear()}
-      class="absolute top-[-35px] right-4 text-[10px] uppercase tracking-wider text-zinc-600 hover:text-red-400 transition-colors z-20 cursor-pointer"
+      class="absolute top-[-35px] right-4 text-[10px] uppercase tracking-wider text-neutral-500 hover:text-red-400 transition-colors z-20 cursor-pointer"
     >
       Clear
     </button>
@@ -31,9 +31,9 @@
   <div class="flex-grow overflow-y-auto p-5 space-y-5 w-full">
     {#if $activities.length === 0}
       <div
-        class="h-full flex flex-col items-center justify-center text-zinc-700 gap-3 py-20"
+        class="h-full flex flex-col items-center justify-center text-neutral-600 gap-3 py-20"
       >
-        <div class="text-3xl">⚡</div>
+        <div class="text-3xl text-neutral-700">⚡</div>
         <div class="text-[10px] font-mono uppercase tracking-widest">
           Awaiting events...
         </div>
@@ -43,7 +43,7 @@
         <div class="flex items-start gap-4 animate-slideIn w-full">
           <!-- Timestamp -->
           <div class="hidden sm:block w-12 pt-0.5 text-right flex-shrink-0">
-            <span class="font-mono text-[10px] text-zinc-600"
+            <span class="font-mono text-[10px] text-neutral-500"
               >{formatTime(item.timestamp)}</span
             >
           </div>
@@ -67,23 +67,23 @@
               >
                 {item.label}
               </span>
-              <span class="sm:hidden font-mono text-[9px] text-zinc-600"
+              <span class="sm:hidden font-mono text-[9px] text-neutral-500"
                 >{formatTime(item.timestamp)}</span
               >
             </div>
 
             <div
-              class="text-sm text-zinc-300 leading-relaxed break-words font-light"
+              class="text-sm text-neutral-300 leading-relaxed break-words font-medium"
             >
               {item.text}
             </div>
 
             {#if item.args}
               <div
-                class="mt-2 rounded-lg bg-zinc-950 border border-zinc-800 overflow-hidden max-w-full"
+                class="mt-2 rounded-xl bg-white/5 backdrop-blur-md border border-white/10 shadow-[0_2px_8px_rgb(0,0,0,0.2)] overflow-hidden max-w-full"
               >
                 <div
-                  class="px-3 py-1 border-b border-zinc-800 text-[9px] font-mono text-zinc-600 uppercase"
+                  class="px-3 py-1.5 border-b border-white/10 text-[9px] font-mono font-bold text-neutral-400 uppercase"
                 >
                   Arguments
                 </div>
@@ -123,7 +123,7 @@
     background: transparent;
   }
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #3f3f46;
+    background: #333;
     border-radius: 2px;
   }
 </style>

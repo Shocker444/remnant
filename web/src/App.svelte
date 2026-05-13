@@ -1,7 +1,7 @@
 <script lang="ts">
     import {
         Controls,
-        Console,
+        /* Console, */
         ActivityFeed,
         Header,
         AudioVisualizer,
@@ -14,106 +14,107 @@
 </script>
 
 <div
-    class="min-h-screen bg-zinc-950 text-zinc-200 p-4 md:p-6 font-sans selection:bg-cyan-500/20"
+    class="min-h-screen bg-black text-white font-sans selection:bg-white/20 relative overflow-hidden"
 >
-    <div class="max-w-7xl mx-auto flex flex-col gap-5 h-full">
-        <!-- Header -->
-        <div class="bg-zinc-900 border border-zinc-800 rounded-xl px-6 py-4">
+    <!-- Subtle Background for Glassmorphism -->
+    <div class="fixed inset-0 z-0 pointer-events-none">
+        <div
+            class="absolute top-[10%] right-[10%] w-[600px] h-[600px] bg-white/[0.03] rounded-full filter blur-[120px]"
+        ></div>
+        <div
+            class="absolute bottom-[-10%] left-[-10%] w-[500px] h-[500px] bg-white/[0.04] rounded-full filter blur-[120px]"
+        ></div>
+    </div>
+
+    <!-- Header -->
+    <header
+        class="border-b border-white/10 bg-black/60 backdrop-blur-2xl sticky top-0 z-50"
+    >
+        <div class="max-w-[1600px] w-full mx-auto px-6 md:px-12 py-4">
             <Header />
         </div>
+    </header>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <!-- LEFT COLUMN: CONTROLS & VISUALS (4 cols) -->
-            <div
-                class="lg:col-span-4 flex flex-col gap-5 lg:sticky lg:top-5 relative"
-            >
-                <!-- Control Panel -->
-                <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
-                    <div class="flex items-center gap-2 mb-5">
-                        <span class="w-0.5 h-4 bg-cyan-500 rounded-full"></span>
-                        <h2
-                            class="text-[10px] font-bold text-zinc-500 uppercase tracking-widest"
-                        >
-                            Controls
-                        </h2>
-                    </div>
-                    <Controls
-                        onStart={(duration: number) => {
-                            voiceSession.start(duration);
-                        }}
-                        onStop={() => {
-                            voiceSession.stop();
-                        }}
-                    />
+    <!-- Main Content -->
+    <main
+        class="relative z-10 max-w-[1600px] w-full mx-auto px-6 md:px-12 py-6 grid grid-cols-1 lg:grid-cols-12 gap-12 xl:gap-16 items-start mt-4"
+    >
+        <!-- LEFT COLUMN: Setup (4 cols) -->
+        <div class="lg:col-span-4 flex flex-col gap-12 lg:sticky lg:top-32">
+            <!-- Control Panel -->
+            <section class="flex flex-col gap-6">
+                <div>
+                    <h2
+                        class="text-3xl font-extrabold tracking-tight text-white mb-2"
+                    >
+                        Interview Setup
+                    </h2>
+                    <p
+                        class="text-sm text-neutral-400 font-medium leading-relaxed"
+                    >
+                        Configure the parameters for your AI interview session.
+                    </p>
                 </div>
+                <Controls
+                    onStart={(duration: number) => {
+                        voiceSession.start(duration);
+                    }}
+                    onStop={() => {
+                        voiceSession.stop();
+                    }}
+                />
+            </section>
 
-                <!-- Audio Visualizer -->
-                <div
-                    class="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden"
-                >
-                    <AudioVisualizer
-                        audioContext={$visualizerState.ctx}
-                        sourceNode={$visualizerState.node}
-                    />
+            <hr class="border-white/10" />
+
+            <!-- Feedback Section -->
+            <section class="flex flex-col gap-6">
+                <div>
+                    <h2
+                        class="text-xl font-bold tracking-tight text-white mb-1"
+                    >
+                        Feedback
+                    </h2>
+                    <p class="text-xs text-neutral-400 font-medium">
+                        Help us improve the interviewer.
+                    </p>
+                </div>
+                <Feedback />
+            </section>
+        </div>
+
+        <!-- RIGHT COLUMN: Live Session (8 cols) -->
+        <div class="lg:col-span-8 flex flex-col gap-10">
+            <!-- Audio Visualizer (Hero Block) -->
+            <div
+                class="relative bg-white/5 backdrop-blur-xl rounded-[2rem] overflow-hidden shadow-2xl h-[420px] border border-white/10"
+            >
+                <AudioVisualizer
+                    audioContext={$visualizerState.ctx}
+                    sourceNode={$visualizerState.node}
+                />
+                <div class="absolute top-5 left-5">
+                    <span
+                        class="px-3 py-1.5 bg-black/40 backdrop-blur-md border border-white/10 rounded-full text-[10px] font-bold text-white uppercase tracking-widest shadow-sm"
+                    >
+                        Live Audio
+                    </span>
                 </div>
             </div>
 
-            <!-- RIGHT COLUMN: FEED & LOGS (8 cols) -->
-            <div class="lg:col-span-8 flex flex-col gap-5">
-                <!-- Activity Feed -->
-                <div
-                    class="bg-zinc-900 border border-zinc-800 rounded-xl min-h-[600px] flex flex-col overflow-hidden"
+            <!-- Feed -->
+            <div class="flex flex-col gap-3">
+                <h3
+                    class="text-[10px] font-bold uppercase tracking-widest text-neutral-500"
                 >
-                    <div
-                        class="px-5 py-3 border-b border-zinc-800 flex items-center justify-between"
-                    >
-                        <div class="flex items-center gap-2">
-                            <span class="w-0.5 h-4 bg-zinc-600 rounded-full"
-                            ></span>
-                            <h2
-                                class="text-[10px] font-bold text-zinc-500 uppercase tracking-widest"
-                            >
-                                Live Interaction Log
-                            </h2>
-                        </div>
-                    </div>
-                    <div class="flex-grow relative">
-                        <div class="absolute inset-0 overflow-auto">
-                            <ActivityFeed />
-                        </div>
-                    </div>
-                </div>
-
-                <!-- System Console -->
+                    Interaction Log
+                </h3>
                 <div
-                    class="bg-zinc-950 border border-zinc-800 rounded-xl overflow-hidden"
+                    class="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl h-[400px] overflow-hidden shadow-2xl"
                 >
-                    <div
-                        class="px-4 py-2.5 border-b border-zinc-800 flex items-center gap-2"
-                    >
-                        <span class="w-0.5 h-4 bg-zinc-700 rounded-full"></span>
-                        <h2
-                            class="text-[10px] font-mono font-bold text-zinc-600 uppercase tracking-widest"
-                        >
-                            system_console
-                        </h2>
-                    </div>
-                    <Console />
-                </div>
-
-                <!-- Feedback Section -->
-                <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
-                    <div class="flex items-center gap-2 mb-4">
-                        <span class="w-0.5 h-4 bg-cyan-500 rounded-full"></span>
-                        <h2
-                            class="text-[10px] font-bold text-zinc-500 uppercase tracking-widest"
-                        >
-                            Interview Feedback
-                        </h2>
-                    </div>
-                    <Feedback />
+                    <ActivityFeed />
                 </div>
             </div>
         </div>
-    </div>
+    </main>
 </div>

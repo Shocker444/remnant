@@ -107,10 +107,10 @@
 
       const alpha = Math.max(0.15, 1 - w * 0.3);
 
-      // Reactive Colors (Yellow for Highs, Cyan for Normal, Dark Cyan for low/idle)
+      // Reactive Colors (White for Highs, Light Cyan for Normal, Darker Cyan for low/idle)
       if (maxAmp > 40) {
-        ctx.strokeStyle = `rgba(250, 204, 21, ${alpha})`; // yellow
-        ctx.shadowColor = "#facc15";
+        ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
+        ctx.shadowColor = "#ffffff";
       } else if (maxAmp > 15) {
         ctx.strokeStyle = `rgba(34, 211, 238, ${alpha})`; // cyan
         ctx.shadowColor = "#22d3ee";
@@ -145,7 +145,7 @@
 
   {#if !sourceNode}
     <div
-      class="absolute text-zinc-700 text-[10px] font-mono tracking-[0.2em] z-20"
+      class="absolute text-white/40 text-[10px] font-mono tracking-[0.2em] z-20 font-bold"
     >
       IDLE
     </div>

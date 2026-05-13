@@ -50,10 +50,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
-
-FEEDBACK_FILE = Path(__file__).parent / "feedback.txt"
-
 class FeedbackPayload(BaseModel):
     name: str = "Anonymous"
     feedback: str

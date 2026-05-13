@@ -42,7 +42,7 @@
       type="text"
       bind:value={name}
       placeholder="Your name"
-      class="w-full p-2 bg-zinc-950 border border-zinc-800 rounded-lg text-xs text-zinc-300 focus:outline-none focus:border-cyan-500 transition-colors placeholder:text-zinc-700 font-mono"
+      class="w-full p-2.5 bg-white/5 backdrop-blur-md border border-white/10 shadow-inner rounded-xl text-xs text-white focus:outline-none focus:border-white/40 focus:ring-1 focus:ring-white/40 transition-all placeholder:text-neutral-600 font-mono"
     />
   </div>
 
@@ -57,7 +57,7 @@
       bind:value={feedback}
       placeholder="How was the interview? Any thoughts or issues..."
       rows="4"
-      class="w-full p-2 bg-zinc-950 border border-zinc-800 rounded-lg text-xs text-zinc-300 resize-none focus:outline-none focus:border-cyan-500 transition-colors placeholder:text-zinc-700 font-mono"
+      class="w-full p-2.5 bg-white/5 backdrop-blur-md border border-white/10 shadow-inner rounded-xl text-xs text-white resize-none focus:outline-none focus:border-white/40 focus:ring-1 focus:ring-white/40 transition-all placeholder:text-neutral-600 font-mono"
     ></textarea>
   </div>
 
@@ -75,9 +75,9 @@
     type="button"
     onclick={handleSubmit}
     disabled={status === "loading" || !feedback.trim()}
-    class="w-full py-2.5 px-4 text-xs font-bold uppercase tracking-wider bg-cyan-500 text-black rounded-lg
-           transition-all duration-150 hover:bg-cyan-400 hover:-translate-y-px
-           disabled:opacity-20 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+    class="w-full py-3 px-4 text-xs font-bold uppercase tracking-wider bg-white/10 backdrop-blur-xl text-white border border-white/20 shadow-[0_4px_12px_rgba(0,0,0,0.2)] rounded-xl
+           transition-all duration-300 hover:bg-white/20 hover:border-white/30 hover:-translate-y-0.5
+           disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:bg-white/5 flex items-center justify-center gap-2"
   >
     {#if status === "loading"}
       <div
