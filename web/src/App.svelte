@@ -28,7 +28,8 @@
 
     <!-- Header -->
     <header
-        class="border-b border-white/10 bg-black/60 backdrop-blur-2xl sticky top-0 z-50"
+        class="border-b border-white/10 bg-black/60 backdrop-blur-2xl sticky top-0 z-50 animate-dropdown-enter"
+        style="animation-delay: 500ms;"
     >
         <div class="max-w-[1600px] w-full mx-auto px-6 md:px-12 py-4">
             <Header />
@@ -40,7 +41,7 @@
         class="relative z-10 max-w-[1600px] w-full mx-auto px-6 md:px-12 py-6 grid grid-cols-1 lg:grid-cols-12 gap-12 xl:gap-16 items-start mt-4"
     >
         <!-- LEFT COLUMN: Setup (4 cols) -->
-        <div class="lg:col-span-4 flex flex-col gap-12 lg:sticky lg:top-32">
+        <div class="lg:col-span-4 flex flex-col gap-12 lg:sticky lg:top-32 animate-dropdown-enter" style="animation-delay: 750ms;">
             <!-- Control Panel -->
             <section class="flex flex-col gap-6">
                 <div>
@@ -84,7 +85,7 @@
         </div>
 
         <!-- RIGHT COLUMN: Live Session (8 cols) -->
-        <div class="lg:col-span-8 flex flex-col gap-10">
+        <div class="lg:col-span-8 flex flex-col gap-10 animate-dropdown-enter" style="animation-delay: 350ms;">
             <!-- Audio Visualizer (Hero Block) -->
             <div
                 class="relative bg-white/5 backdrop-blur-xl rounded-[2rem] overflow-hidden shadow-2xl h-[420px] border border-white/10"

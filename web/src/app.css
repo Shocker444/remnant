@@ -138,3 +138,36 @@ dialog[open] {
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   flex: 1;
 }
+
+/* Page Entry Animations */
+@keyframes smooth-dropdown {
+  from {
+    opacity: 0;
+    transform: translateY(-30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes smooth-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-dropdown-enter {
+  opacity: 0;
+  animation: smooth-dropdown 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-fade-up-enter {
+  opacity: 0;
+  animation: smooth-fade-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
