@@ -4,6 +4,7 @@
 *.sublime-project
 *.sublime-workspace
 .settings
+.pytest_cache
 
 # (ts) Installed libs
 node_modules
@@ -36,7 +37,7 @@ pnpm-debug.log*
 lerna-debug.log*
 
 # Editor directories and files
-.vscode/*
+.vscode
 !.vscode/extensions.json
 .idea
 .DS_Store
