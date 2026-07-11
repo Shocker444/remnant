@@ -23,9 +23,11 @@ export type ServerEvent =
 
 // Session state
 export interface SessionState {
+  id: string | null;
+  createdAt: string | null;
   connected: boolean;
   recording: boolean;
-  status: "ready" | "connecting" | "listening" | "error" | "disconnected";
+  status: "ready" | "connecting" | "listening" | "error" | "disconnected" | "completed";
   startTime: number | null;
   duration: number | null;
   remainingTime: number | null;
@@ -78,4 +80,23 @@ export interface JobDesc {
   id: string;
   title: string;
   description: string;
+}
+
+export interface Resume {
+  fileName: string;
+  fileBase64: string;
+}
+
+export interface EvaluationData {
+    score: string;
+    evaluation: {
+        requirement_match: {
+            must_have_requirements: Record<string, any>;
+            good_to_have_requirements: Record<string, any>;
+            additional_screening_criteria: any;
+        };
+        qualitative_assessment: Record<string, any>;
+        final_recommendation: string;
+        summary_of_key_factors: string[];
+    };
 }

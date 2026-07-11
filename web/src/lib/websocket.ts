@@ -7,7 +7,8 @@ import {
     activities,
     logs,
     jobDescStore,
-    resumeStore
+    resumeStore,
+    evaluationStore
 } from "./stores";
 
 import { createAudioCapture, createAudioPlayback } from "./audio";
@@ -26,6 +27,7 @@ export function createVoiceSession(): VoiceSession {
 
     const audioCapture = createAudioCapture()
     const audioPlayback = createAudioPlayback()
+    const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
     function handleEvent(event: ServerEvent) {
         const turn = get(currentTurn);
@@ -97,10 +99,33 @@ export function createVoiceSession(): VoiceSession {
                 audioPlayback.push(event.audio_data)
 
                 if (ttsFinishTimeout) clearTimeout(ttsFinishTimeout);
-                ttsFinishTimeout = setTimeout(() => {
+                ttsFinishTimeout = setTimeout(async () => {
                     const t = get(currentTurn);
+                    console.log(t)
                     if (t.active && t.sttEndTs && t.ttsEndTs) {
                         finishTurn();
+                        try {
+                            const currentSession = get(session);
+
+                            console.log(currentSession)
+                            const response = await fetch(`${API_URL}/interview`,{
+                                method: "POST",
+                                headers: {
+                                    "Content-Type": "application/json",
+                                },
+                                body: JSON.stringify({
+                                    id: currentSession.id,
+                                    created_at: currentSession.createdAt,
+                                    messages: [{"role": "user", "content": t.transcript},
+                                                {"role": "agent", "content": t.response}
+                                            ]
+                                        }),
+                                    });
+                            if (!response.ok) throw new Error();
+                        } catch (err: any) {
+                           let errmsg = err.message || "Failed to save messages";
+                           logs.log(`Error: ${errmsg}`);
+                        }
                     }
                 }, 300);
                 break;
@@ -125,9 +150,33 @@ export function createVoiceSession(): VoiceSession {
         waterfallData.set(null);
         activities.clear();
         logs.clear();
-        logs.clear();
+        evaluationStore.resetEvaluationData();
 
         session.setStatus("connecting");
+
+        try {
+            logs.log("Setting up interview...");
+            const jobDesc = get(jobDescStore);
+            const resume = get(resumeStore);
+            const currentSession = get(session);
+
+            const setupResponse = await fetch(`${API_URL}/setup_interview`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    interview_id: currentSession.id,
+                    job_description: jobDesc.description || "",
+                    resume_base64: resume.fileBase64 || "",
+                    duration: durationMins || 10,
+                })
+            });
+            if (!setupResponse.ok) throw new Error("Failed to set up interview");
+            logs.log("Interview setup complete.");
+        } catch (err) {
+            logs.log(`Setup error: ${err instanceof Error ? err.message : "Unknown error"}`);
+            session.setStatus("error");
+            return;
+        }
 
         // connect websocket
         const wsUrl = import.meta.env.VITE_WS_URL || "ws://localhost:8000/ws";
@@ -144,29 +193,24 @@ export function createVoiceSession(): VoiceSession {
 
             try {
                 session.connect(durationMins);
-                const jobDesc = get(jobDescStore);
                 const currentSession = get(session);
                 
-                if (jobDesc.description && ws && ws.readyState == WebSocket.OPEN) {
-                    const resume = get(resumeStore);
+                if (ws && ws.readyState == WebSocket.OPEN) {
                     ws.send(JSON.stringify({
                         type: "init",
-                        job_description: jobDesc.description || "",
-                        resume_base64: resume.fileBase64 || "",
-                        duration: currentSession.duration || 0,
+                        interview_id: currentSession.id,
                         time_left: currentSession.remainingTime || 0,
                     }));
                 }
 
                 // Subscribe to session updates to send reactive time to the backend
                 let lastRemaining = currentSession.remainingTime;
-                sessionUnsubscribe = session.subscribe(($s) => {
+                sessionUnsubscribe = session.subscribe(async ($s) => {
                     if (ws && ws.readyState === WebSocket.OPEN && lastRemaining !== $s.remainingTime) {
                         lastRemaining = $s.remainingTime;
                         if ($s.remainingTime !== null && $s.remainingTime <= 0) {
                             console.log("Time left is 0, stopping session");
                             stop();
-                            session.setStatus("disconnected");
                             return;
                         }
                         ws.send(JSON.stringify({

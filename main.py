@@ -1,10 +1,12 @@
 import asyncio
 import contextlib
 import json
+import uuid
 import base64
 import os
 import tempfile
 import io
+import bcrypt
 from langchain_community.document_loaders import PyMuPDFLoader
 from pathlib import Path
 from typing import AsyncIterator
@@ -21,8 +23,21 @@ from langchain.agents import create_agent
 from langchain.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.runnables import RunnableGenerator
 from langgraph.checkpoint.memory import InMemorySaver
+from schema import (
+    FeedbackPayload,
+    Interview, 
+    Users,
+    AuthRequest,
+    ResumeAnalysis,
+    EvaluateRequest,
+    SetupInterviewRequest,
+    SetupInterviewResponse,
+    JDAnalysis,
+)
+from evaluator import Evaluator
+from datetime import datetime, timezone
 from agent import agent
-from utils import merge_async_iters
+from utils import merge_async_iters, get_today_str, to_mongo
 from settings import settings
 
 
@@ -50,16 +65,38 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-class FeedbackPayload(BaseModel):
-    name: str = "Anonymous"
-    feedback: str
+@app.post("/interview")
+async def stream_and_save(payload: Interview):
+    mongo_payload = await to_mongo(payload)
+    logger.info(f"Incoming interview save request for: {mongo_payload['id']}")
+    
+    try:
+        collection = await MongoDBConnector.get_collection("interviews")
+        
+        # Extract messages so we can $push them separately
+        messages = mongo_payload.pop("messages", [])
+        
+        # Build the atomic update query
+        update_query = {"$setOnInsert": mongo_payload}
+        if messages:
+            update_query["$push"] = {"messages": {"$each": messages}}
+            
+        # Perform the upsert (Create if doesn't exist, otherwise just update)
+        await collection.update_one(
+            {"id": mongo_payload["id"]}, 
+            update_query, 
+            upsert=True
+        )
+    except Exception as e:
+        logger.error(f"Failed to save interview: {e}")
+        raise HTTPException(status_code=500, detail="Failed to save interview.")
+
 
 @app.post("/feedback")
 async def submit_feedback(payload: FeedbackPayload):
     """Append name + feedback to a backend-only text file."""
-    from datetime import datetime
-    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    entry = f"[{timestamp}] {payload.name}:\n{payload.feedback}\n{'─'*50}\n"
+
+    entry = f"[{get_today_str()}] {payload.name}:\n{payload.feedback}\n{'─'*50}\n"
     try:
         await MongoDBConnector.save("feedback", payload)
 
@@ -68,8 +105,139 @@ async def submit_feedback(payload: FeedbackPayload):
         logger.error(f"Failed to log feedback: {e}")
         raise HTTPException(status_code=500, detail="Failed to save feedback.")
 
+@app.post("/auth")
+async def authenticate(payload: AuthRequest):
+    logger.info(f"Sending auth request for email: {payload.email}")
+    collection = await MongoDBConnector.get_collection("users")
+    
+    user = await collection.find_one({"email": payload.email})
+    
+    if user:
+        stored_password = user.get("password")
+        if not stored_password:
+            raise HTTPException(status_code=401, detail="Invalid credentials")
+            
+        # Verify the password
+        is_valid = False
+        try:
+            # Check bcrypt hash
+            is_valid = bcrypt.checkpw(payload.password.encode('utf-8'), stored_password.encode('utf-8'))
+        except ValueError:
+            # Fallback for old plaintext passwords in the database during transition
+            if stored_password == payload.password:
+                is_valid = True
+                
+        if is_valid:
+            return {"status": "success", "message": "Authenticated"}
+        else:
+            raise HTTPException(status_code=401, detail="Invalid credentials")
+    else:
+        # Hash password for new user
+        hashed_pw = bcrypt.hashpw(payload.password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+        new_user = Users(
+            email=payload.email,
+            password=hashed_pw,
+            created_at=datetime.now(timezone.utc),
+            updated_at=datetime.now(timezone.utc)
+        )
+        mongo_user = await to_mongo(new_user)
+        await collection.insert_one(mongo_user)
+        return {"status": "success", "message": "User created and authenticated"}
+
+@app.post("/setup_interview", response_model=SetupInterviewResponse)
+async def setup_interview(payload: SetupInterviewRequest):
+    logger.info("Setting up interview...")
+    
+    # 1. Extract Resume Text
+    resume_text = "N/A"
+    if payload.resume_base64:
+        try:
+            pdf_bytes = base64.b64decode(payload.resume_base64)
+            with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp_file:
+                tmp_file.write(pdf_bytes)
+                tmp_file_path = tmp_file.name
+            try:
+                loader = PyMuPDFLoader(tmp_file_path)
+                docs = loader.load()
+                resume_text = "\n".join(docs[i].page_content for i in range(len(docs)))
+            finally:
+                os.unlink(tmp_file_path)
+        except Exception as e:
+            logger.error(f"Failed to read resume PDF: {e}")
+            
+    # 2. Analyze Job Description
+    job_requirements = None
+    try:
+        evaluator = Evaluator(interview_id="temp")
+        jd_analysis = await evaluator.analyze_jd(payload.job_description)
+        job_requirements = jd_analysis.model_dump()
+    except Exception as e:
+        logger.error(f"Failed to analyze JD: {e}")
+
+    # 3. Create Interview Document
+    interview_data = {
+        "job_description": payload.job_description,
+        "duration": payload.duration,
+        "created_at": datetime.now(timezone.utc),
+        "resume_text": resume_text,
+        "job_requirements": job_requirements
+    }
+    
+    # If the frontend provided an ID, use it. Otherwise generate a new one.
+    interview_id = payload.interview_id if payload.interview_id else str(uuid.uuid4())
+    interview_data["id"] = interview_id
+
+    collection = await MongoDBConnector.get_collection("interviews")
+    await collection.update_one(
+        {"id": interview_id},
+        {"$set": interview_data},
+        upsert=True
+    )
+    
+    return SetupInterviewResponse(interview_id=interview_id, status="success")
+
+@app.post("/evaluate")
+async def evaluate(payload: EvaluateRequest):
+    try:
+        collection = await MongoDBConnector.get_collection("interviews")
+        interview = await collection.find_one({"id": payload.interview_id})
+        
+        if not interview:
+            raise HTTPException(status_code=404, detail="Interview not found")
+            
+        resume_text = interview.get("resume_text", "N/A")
+        job_req_dict = interview.get("job_requirements")
+        
+        if not job_req_dict:
+            raise HTTPException(status_code=400, detail="Interview missing job requirements analysis")
+            
+        job_requirements = JDAnalysis(**job_req_dict)
+        
+        evaluator = Evaluator(interview_id=payload.interview_id)
+        final_score, result = await evaluator.evaluate_resume(resume_text, job_requirements)
+        
+        # Save evaluation result to the DB
+        await collection.update_one(
+            {"id": payload.interview_id},
+            {"$set": {
+                "status": "completed", 
+                "completed_at": datetime.now(timezone.utc),
+                "evaluation_score": final_score,
+                "evaluation_details": result.model_dump()
+            }}
+        )
+        
+        return {
+            "status": "success",
+            "score": final_score,
+            "evaluation": result.model_dump()
+        }
+    except Exception as e:
+        logger.error(f"Failed to evaluate interview: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 class VoicePipeline:
-    def __init__(self, job_description: str, resume: str, duration: int, time_left: int):
+    def __init__(self, job_description: str, resume: str, duration: int, time_left: int, job_requirements: dict = None):
         # Keeps track of whether this specific session has triggered the agent yet.
         # This prevents global state mutations that affect concurrent users.
         self.has_triggered = False
@@ -77,6 +245,7 @@ class VoicePipeline:
         self.resume = resume
         self.duration = duration
         self.time_left = time_left
+        self.job_requirements = job_requirements
 
     async def _stt_stream(
             self,
@@ -147,10 +316,10 @@ class VoicePipeline:
                      "job_description": self.job_description,
                      "resume": self.resume,
                      "duration": self.duration,
-                     "time_left": self.time_left},
+                     "time_left": self.time_left,
+                     "job_requirements": self.job_requirements},
                     {"configurable": {"thread_id": thread_id}},
-                    stream_mode="messages",
-                    flush=True
+                    stream_mode="messages"
                 )
 
 
@@ -251,36 +420,57 @@ async def websocket_endpoint(websocket: WebSocket):
     data = await websocket.receive_json()
     logger.info(f"Received data keys: {list(data.keys())}")
     
-    resume_text = "N/A"
+    interview_id = data.get("interview_id")
     
-    try:
-        if "resume_base64" in data and data["resume_base64"]:
-            pdf_bytes = base64.b64decode(data["resume_base64"])
-            
-            # PyMuPDFLoader expects a physical file path, not a streaming byte object.
-            # We save it to a temporary system file, read it, and then delete it.
-            with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp_file:
-                tmp_file.write(pdf_bytes)
-                tmp_file_path = tmp_file.name
-
-            try:
-                loader = PyMuPDFLoader(tmp_file_path)
-                docs = loader.load()
-                resume_text = "\n".join(docs[i].page_content for i in range(len(docs)))
-                logger.info("Successfully extracted resume text securely.")
-            finally:
-                # Always clean up the temporary file
-                os.unlink(tmp_file_path)
-
-    except Exception as e:
-        logger.error(f"Failed to read resume PDF: {e}")
+    if interview_id:
+        logger.info("Interview ID gotten")
+        collection = await MongoDBConnector.get_collection("interviews")
+        interview = await collection.find_one({"id": interview_id})
+        if interview:
+            logger.info("interview found")
+            resume_text = interview.get("resume_text", "N/A")
+            job_description = interview.get("job_description", "")
+            duration = interview.get("duration", 0)
+            time_left = data.get("time_left", duration)
+            job_requirements = interview.get("job_requirements", None)
+        else:
+            logger.warning("Interview ID provided but not found in DB.")
+            resume_text = "N/A"
+            job_description = ""
+            duration = 0
+            time_left = 0
+            job_requirements = None
+    else:
+        # Fallback for old clients
         resume_text = "N/A"
+        try:
+            if "resume_base64" in data and data["resume_base64"]:
+                pdf_bytes = base64.b64decode(data["resume_base64"])
+                with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp_file:
+                    tmp_file.write(pdf_bytes)
+                    tmp_file_path = tmp_file.name
+                try:
+                    loader = PyMuPDFLoader(tmp_file_path)
+                    docs = loader.load()
+                    resume_text = "\n".join(docs[i].page_content for i in range(len(docs)))
+                    logger.info("Successfully extracted resume text securely.")
+                finally:
+                    os.unlink(tmp_file_path)
+        except Exception as e:
+            logger.error(f"Failed to read resume PDF: {e}")
+            resume_text = "N/A"
+
+        job_description = data.get("job_description", "")
+        duration = data.get("duration", 0)
+        time_left = data.get("time_left", 0)
+        job_requirements = data.get("job_requirements", None)
 
     voice_pipeline = VoicePipeline(
-        data.get("job_description", ""), 
+        job_description=job_description, 
         resume=resume_text,
-        duration=data.get("duration", 0), 
-        time_left=data.get("time_left", 0)
+        duration=duration, 
+        time_left=time_left,
+        job_requirements=job_requirements
     )
     
     output_stream = voice_pipeline.get_runnable().atransform(websocket_audio_stream())

@@ -1,4 +1,5 @@
-from typing import TypedDict, Annotated, Literal
+from langchain_core.messages import HumanMessage
+from typing import TypedDict, Annotated, Literal, Optional
 from loguru import logger
 from langchain.chat_models import init_chat_model
 from langgraph.graph import add_messages
@@ -9,16 +10,18 @@ from langchain_core.messages import BaseMessage
 from langgraph.graph import StateGraph, START, END
 from langgraph.checkpoint.memory import InMemorySaver
 
+from schema import JDAnalysis
 from settings import settings
 from prompts import SYSTEM_PROMPT, TECHNICAL_PHASE_PROMPT, CLOSING_PROMPT
 
 
 model = init_chat_model(model=settings.LLM_MODEL_NAME, model_provider="openai", temperature=0, api_key=settings.OPENAI_API_KEY)
-    
+
 
 class AgentState(TypedDict):
     messages: Annotated[list[BaseMessage], add_messages]
     job_description: str
+    job_requirements: Optional[JDAnalysis]
     resume: str
     duration: int
     time_left: int
@@ -30,10 +33,11 @@ async def call_llm(state: AgentState):
     response = await model.ainvoke(
         [
             SystemMessage(
-                content=SYSTEM_PROMPT.format(JOB_DESCRIPTION=state["job_description"],
-                                             RESUME_DATA=state.get("resume", "N/A"),
-                                             DURATION = state["duration"],
-                                             TIME_LEFT = state["time_left"])
+                content=SYSTEM_PROMPT.format(
+                    JOB_DESCRIPTION=state["job_description"],
+                    RESUME_DATA=state.get("resume", "N/A"),
+                    DURATION = state["duration"],
+                    TIME_LEFT = state["time_left"])
             )
         ]
         + state["messages"]
@@ -45,13 +49,18 @@ async def technical_phase(state: AgentState):
 
     response = await model.ainvoke(
         [
-            SystemMessage(content=TECHNICAL_PHASE_PROMPT.format(JOB_DESCRIPTION=state["job_description"],
-                                             RESUME_DATA=state.get("resume", "N/A"),
-                                             DURATION = state["duration"],
-                                             TIME_LEFT = state["time_left"]))
+            SystemMessage(
+                content=TECHNICAL_PHASE_PROMPT.format(
+                JOB_DESCRIPTION=state["job_description"],
+                RESUME_DATA=state.get("resume", "N/A"),
+                DURATION = state["duration"],
+                JOB_REQUIREMENTS = state.get("job_requirements", "N/A"),
+                TIME_LEFT = state["time_left"])
+            )   
         ]
         + state["messages"]
     )
+
     return {"messages": response.content}   
 
 async def end_session(state: AgentState):
@@ -61,14 +70,14 @@ async def end_session(state: AgentState):
     response = await model.ainvoke(
         [
             SystemMessage(
-                content=CLOSING_PROMPT.format(JOB_DESCRIPTION=state["job_description"],
-                                             RESUME_DATA=state.get("resume", "N/A"),
-                                             DURATION = state["duration"],
-                                             TIME_LEFT = state["time_left"])
+                content=CLOSING_PROMPT.format(
+                DURATION = state["duration"],
+                TIME_LEFT = state["time_left"])
             )
         ]
         + state["messages"]
     )
+
     return {"messages": response.content}
 
 async def check_time(state: AgentState) -> Literal["end_session", "technical_phase", "call_llm"]:

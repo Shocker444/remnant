@@ -1,5 +1,5 @@
 import { writable } from "svelte/store";
-import { JobDesc } from "../types";
+import type { JobDesc } from "../types";
 
 const initialJobDesc: JobDesc = {
     id: "",

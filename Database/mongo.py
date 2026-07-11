@@ -1,7 +1,6 @@
 from pymongo import AsyncMongoClient
 from pymongo.errors import ConnectionFailure
 from loguru import logger
-from pydantic import BaseModel
 from settings import settings
 
 class MongoDBConnector:
@@ -42,14 +41,14 @@ class MongoDBConnector:
         return db[collection_name]
 
     @classmethod
-    async def save(cls, collection_name: str, data: BaseModel):
+    async def save(cls, collection_name: str, data: dict):
         collection = await cls.get_collection(collection_name)
-        await collection.insert_one(data.model_dump())
+        await collection.insert_one(data)
         logger.info(f"Saved feedback to MongoDB: {data}")
         return cls
 
     @classmethod
     async def close(cls):
         if cls._client is not None:
-            cls._client.close()
+            await cls._client.close()
             cls._client = None

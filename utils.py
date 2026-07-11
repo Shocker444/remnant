@@ -6,11 +6,27 @@ and other common operations across the voice agent system.
 """
 
 import asyncio
+import datetime
+import uuid
 from typing import Any, AsyncIterator, TypeVar
+from pydantic import BaseModel
 
 
 T = TypeVar("T")
 
+
+async def get_today_str() -> str:
+    """Get current date in a human-readable format."""
+    return datetime.now().strftime("%a %b %#d, %Y")
+
+async def to_mongo(payload: BaseModel):
+    parsed = payload.model_dump()
+
+    for key, value in parsed.items():
+        if isinstance(value, uuid.UUID):
+            parsed[key] = str(value)
+
+    return parsed
 
 async def merge_async_iters(*aiters: AsyncIterator[T]) -> AsyncIterator[T]:
     """

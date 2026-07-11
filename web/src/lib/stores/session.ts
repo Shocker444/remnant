@@ -2,7 +2,9 @@ import { writable, derived} from "svelte/store";
 import type { SessionState } from "../types";
 
 function createSessionStore() {
-  const { subscribe, set, update } = writable<SessionState>({
+  const { subscribe, update } = writable<SessionState>({
+    id: null,
+    createdAt: null,
     connected: false,
     recording: false,
     status: "ready",
@@ -81,12 +83,17 @@ function createSessionStore() {
       update((s) => ({ ...s, status }));
     },
 
+    setId(id: string, createdAt: string) {
+      update((s) => ({ ...s, id: id, createdAt: createdAt }));
+    },
+
     reset() {
       if (timerInterval) {
         clearInterval(timerInterval);
         timerInterval = null;
       }
-      set({
+      update((s) => ({
+        ...s,
         connected: false,
         recording: false,
         status: "ready",
@@ -94,7 +101,7 @@ function createSessionStore() {
         remainingTime: null,
         startTime: null,
         elapsed: 0,
-      });
+      }));
     },
   };
 }

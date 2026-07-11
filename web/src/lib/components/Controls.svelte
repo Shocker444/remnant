@@ -1,10 +1,12 @@
 <script lang="ts">
   import { session, jobDescStore, resumeStore } from "../stores";
+  import { get } from "svelte/store";
 
   let errorMsg = $state("");
   let durationValue = $state(10);
   let durationError = $state("");
   let showConfirmModel = $state(false);
+  const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
   function handleJdChange(e: Event) {
     const target = e.target as HTMLTextAreaElement;
@@ -36,19 +38,56 @@
 
   let { onStart, onStop }: Props = $props();
 
-  function handleInitialize() {
+  let isStarting = $state(false);
+
+  async function handleInitialize() {
+    if (isStarting) return;
+    isStarting = true;
+
     if (!$jobDescStore.description.trim()) {
       errorMsg = "Please insert a job description before starting.";
+      isStarting = false;
       return;
     }
 
     if (durationValue < 5) {
       durationError = "Duration cannot be less than 5 minutes.";
+      isStarting = false;
       return;
     }
     errorMsg = "";
-    onStart(durationValue);
+
+    try {
+      const sessionId = crypto.randomUUID();
+      const sessionDate = new Date().toISOString();
+      session.setId(sessionId, sessionDate);
+
+      const newsess = get(session);
+
+      
+      const response = await fetch(`${API_URL}/interview`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          id: sessionId,
+          job_description: $jobDescStore.description,
+          duration: durationValue,
+          created_at: sessionDate
+        }),
+      });
+      if (!response.ok) throw new Error();
+      console.log(newsess)
+      onStart(durationValue);
+    } catch (error: any){
+      errorMsg = error.message || "Failed to start the session";
+    } finally {
+      isStarting = false;
+    }
   }
+
+
 
   function handleConfirm() {
     if ($session.remainingTime && $session.remainingTime > 0) {
@@ -97,6 +136,11 @@
       text: "Disconnected",
       textColor: "text-zinc-500",
     },
+    completed: {
+      dot: "bg-green-500",
+      text: "Completed",
+      textColor: "text-green-400",
+    }
   };
 
   let config = $derived(

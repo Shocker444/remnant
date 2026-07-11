@@ -1,4 +1,5 @@
 import { writable } from "svelte/store";
+import type { Resume } from "../types";
 
 const initialResume = {
     fileBase64: "",
@@ -6,7 +7,7 @@ const initialResume = {
 };
 
 function createResumeStore() {
-    const { subscribe, set } = writable(initialResume);
+    const { subscribe, set } = writable<Resume>(initialResume);
 
     return {
         subscribe,
