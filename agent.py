@@ -15,8 +15,10 @@ from settings import settings
 from prompts import SYSTEM_PROMPT, TECHNICAL_PHASE_PROMPT, CLOSING_PROMPT
 
 
-model = init_chat_model(model=settings.LLM_MODEL_NAME, model_provider="openai", temperature=0, api_key=settings.OPENAI_API_KEY)
+openai_model = init_chat_model(model=settings.OPENAI_MODEL_NAME, model_provider="openai", temperature=0, api_key=settings.OPENAI_API_KEY)
+gemini_model = init_chat_model(model=settings.GEMINI_MODEL_NAME, model_provider="google_genai", api_key=settings.GEMINI_API_KEY, temperature=0)
 
+model = openai_model.with_fallbacks([gemini_model])
 
 class AgentState(TypedDict):
     messages: Annotated[list[BaseMessage], add_messages]

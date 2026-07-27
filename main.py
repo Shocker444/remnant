@@ -329,9 +329,9 @@ class VoicePipeline:
                         if isinstance(message, AIMessage):
 
                             yield AgentChunkEvent(
-                                text=message.content
+                                text=message.content if isinstance(message.content, str) else message.content[0]["text"]
                             )
-                            buffer.append(message.content)
+                            buffer.append(message.content if isinstance(message.content, str) else message.content[0]["text"])
                     except IndexError:
                         logger.error(f"IndexError: {message.content}")
 
