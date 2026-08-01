@@ -44,7 +44,7 @@ async def call_llm(state: AgentState):
         ]
         + state["messages"]
     )
-    return {"messages": response.content}
+    return {"messages": response}
 
 async def technical_phase(state: AgentState):
     """ Call the LLM with the given messages."""
@@ -63,7 +63,7 @@ async def technical_phase(state: AgentState):
         + state["messages"]
     )
 
-    return {"messages": response.content}   
+    return {"messages": response}   
 
 async def end_session(state: AgentState):
 
@@ -80,7 +80,7 @@ async def end_session(state: AgentState):
         + state["messages"]
     )
 
-    return {"messages": response.content}
+    return {"messages": response}
 
 async def check_time(state: AgentState) -> Literal["end_session", "technical_phase", "call_llm"]:
     """ Check if the time is almost up"""

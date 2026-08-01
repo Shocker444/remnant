@@ -67,7 +67,6 @@ class DeepgramSTT:
                         try:
                             message = json.loads(raw_message)
                             message_type = message.get('type')
-                            logger.info(f"Deepgram STT: Message {message}")
                                 
                             if message_type == "TurnInfo":
                                 transcript = message.get("transcript", "")
