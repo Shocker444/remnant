@@ -1,6 +1,6 @@
 import asyncio
 
-from typing import AsyncIterator, Optional
+from typing import AsyncIterator, Optional, Any
 import contextlib
 import json
 from urllib.parse import urlencode
@@ -17,10 +17,10 @@ from events import TTSChunkEvent
 
 class ElevenLabsTTS:
     def __init__(self,
-                voice_id = "21m00Tcm4TlvDq8ikWAM",
+                voice_id = "SAz9YHcvj6GT2YYXdXww",
                 stability = 0.5,
                 similarity_boost = 0.75,
-    ):
+    ):  
         self.voice_id = voice_id
         self.stability = stability
         self.similarity_boost = similarity_boost
@@ -53,7 +53,6 @@ class ElevenLabsTTS:
                 
                 try:
                     async for raw_message in self._ws:
-                        logger.info(f"ElevenLabs: Received raw message: {type(raw_message)} ---- {raw_message}")
                         if isinstance(raw_message, bytes):
                             yield TTSChunkEvent(
                                 audio_data=raw_message,
@@ -74,11 +73,22 @@ class ElevenLabsTTS:
         ws = await self._ensure_connection()
 
         payload = {
-            "text": text_output,
-            "flush": True
+            "text": text_output
         }
 
         await ws.send(json.dumps(payload))
+
+    async def flush(self):
+        ws = await self._ensure_connection()
+        # Sending an empty string tells ElevenLabs that the stream is finished
+        await ws.send(json.dumps({"text": ""}))
+
+    async def clear(self):
+        # On interrupt, closing the socket immediately drops all pending audio generation.
+        # The next send_text call will automatically reconnect.
+        if self._ws and self._ws.close_code is None:
+            await self._ws.close()
+        self._ws = None
 
     async def close(self):
         if self._ws and self._ws.close_code is None:
@@ -95,7 +105,7 @@ class ElevenLabsTTS:
             return self._ws
 
         params = {
-            "model":"eleven_multilingual_v2",
+            "model":"eleven_flash_v2_5",
             "output_format": "pcm_24000",
         }
 
