@@ -2,6 +2,7 @@ import asyncio
 import contextlib
 import json
 import uuid
+import time
 import base64
 import os
 import tempfile
@@ -241,11 +242,15 @@ class VoicePipeline:
         # Keeps track of whether this specific session has triggered the agent yet.
         # This prevents global state mutations that affect concurrent users.
         self.has_triggered = False
+        self.trigger_completed = False if settings.AGENT_TRIGGER else True
         self.job_description = job_description
         self.resume = resume
         self.duration = duration
         self.time_left = time_left
         self.job_requirements = job_requirements
+
+        self.stt_end_time = None
+        self.first_agent_chunk_time = None
 
     async def _stt_stream(
             self,
@@ -264,6 +269,9 @@ class VoicePipeline:
             try:
                 # Stream each audio chunk to deepgram as it arrives
                 async for audio_chunk in audio_stream:
+                    if not self.trigger_completed:
+                        continue
+
                     if isinstance(audio_chunk, bytes):
                         await stt.send_audio(audio_chunk)
                     elif isinstance(audio_chunk, str):
@@ -310,6 +318,8 @@ class VoicePipeline:
 
             
             if event.type == "stt_output" or event.type == "agent_trigger":
+                self.stt_end_time = time.perf_counter()
+                self.first_agent_chunk_time = None
                 buffer = []
                 stream = agent.astream(
                     {"messages": [HumanMessage(content=event.text)],
@@ -327,15 +337,43 @@ class VoicePipeline:
                     # logger.info(f"Agent Message: {message}")
                     try:
                         if isinstance(message, AIMessage):
+                            text_content = ""
+                            
+                            if isinstance(message.content, str):
+                                text_content = message.content
+                            elif isinstance(message.content, list) and len(message.content) > 0:
+                                text_content = message.content[0].get('text', '')
 
-                            yield AgentChunkEvent(
-                                text=message.content if isinstance(message.content, str) else message.content[0]["text"]
+                            if text_content:
+                                if self.first_agent_chunk_time is None:
+                                    self.first_agent_chunk_time = time.perf_counter()
+                                    latency = self.first_agent_chunk_time - self.stt_end_time
+                                    logger.info(f"⏱️ AGENT LATENCY (STT -> First LLM Token): {latency:.3f}s")
+                                
+                                logger.info(f"Agent Chunk: {text_content}")
+                                yield AgentChunkEvent(text=text_content)
+                                buffer.append(text_content)
+
+                            if hasattr(message, "tool_calls") and message.tool_calls:
+                                for tool_call in message.tool_calls:
+                                    yield ToolCallEvent(
+                                        id=tool_call["id"],
+                                        tool_name=tool_call["name"],
+                                        arguments=tool_call["args"]
+                                    )
+
+                        if isinstance(message, ToolMessage):
+                            yield ToolReturnEvent(
+                                id=message.tool_call_id,
+                                tool_name=message.name,
+                                return_value=str(message.content) if message.content else ""
                             )
-                            buffer.append(message.content if isinstance(message.content, str) else message.content[0]["text"])
+
                     except IndexError:
                         logger.error(f"IndexError: {message.content}")
 
                 if buffer:
+                    logger.info(f"Agent End: {''.join(buffer)}")
                     yield AgentEndEvent(text="".join(buffer))
 
 
