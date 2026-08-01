@@ -53,6 +53,7 @@ from events import (
     ToolReturnEvent,
     VoiceAgentEvent,
     InterruptEvent,
+    TTSChunkEvent,
     event_to_dict,
     )
     
@@ -389,17 +390,24 @@ class VoicePipeline:
             try:
                 async for event in event_stream:
                     yield event
-                    if event.type == "agent_end":
+
+                    if event.type == "agent_chunk":
+                        # Send text chunks to TTS as they arrive! (True streaming)
                         await tts.send_text(event.text)
+                        
+                    elif event.type == "agent_end":
                         await tts.flush()
+                        if not self.trigger_completed:
+                            # Delay unlocking trigger_completed to allow TTS audio chunks to finish playing out
+                            async def _mark_trigger_done():
+                                await asyncio.sleep(2.0)
+                                self.trigger_completed = True
+                                logger.info("✅ Initial agent trigger greeting audio playback completed.")
+                            asyncio.create_task(_mark_trigger_done())
 
                     elif event.type == "interrupt":
                         # BARGE-IN: User is speaking, so we shut up.
-                        # 1. Tell Deepgram to stop producing audio.
-                        
-                        # 2. Throw away any text we were about to speak.
-                        if not settings.AGENT_TRIGGER or self.has_triggered:
-                            await tts.clear()
+                        await tts.clear()
 
                     else:
                         pass
@@ -414,7 +422,17 @@ class VoicePipeline:
         
 
         try:
+            first_audio_chunk = True
             async for events in merge_async_iters(process_upstream(), tts.receive_events()):
+                if isinstance(events, TTSChunkEvent) and first_audio_chunk:
+                    if self.first_agent_chunk_time:
+                        tts_latency = time.perf_counter() - self.first_agent_chunk_time
+                        logger.info(f"⏱️ TTS LATENCY (First LLM Token -> First Audio Byte): {tts_latency:.3f}s")
+                    if self.stt_end_time:
+                        total_latency = time.perf_counter() - self.stt_end_time
+                        logger.info(f"⏱️ TOTAL PIPELINE LATENCY: {total_latency:.3f}s")
+                    first_audio_chunk = False
+                    
                 yield events
 
         finally:
