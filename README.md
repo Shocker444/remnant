@@ -1,114 +1,161 @@
-# Shocker Agent ⚡
+# Remnant
 
-Shocker Agent is an advanced AI-powered Talent Acquisition Specialist and Technical Interviewer. It conducts structured, competency-based voice interviews based on provided Job Descriptions (JD).
+Remnant is an AI voice interviewer that conducts real-time, competency-based interviews from a candidate's resume and job description.
 
-Built with a modern real-time architecture, it features low-latency voice interaction using Deepgram (STT & TTS), intelligent conversation management with LangChain/LangGraph, and a reactive Svelte frontend with real-time audio visualization.
+It combines speech recognition, conversational AI, text-to-speech, resume analysis, interview evaluation, and a reactive Svelte interface in one end-to-end application.
 
-## 🚀 Features
+## Features
 
-- **Voice-First Interface**: Real-time, full-duplex voice conversation with the AI agent.
-- **AI Interviewer Persona**: "Shocker" conducts professional technical screenings, adapts to candidate responses, and follows a structured interview protocol.
-- **Real-time Audio Pipeline**: Powered by Deepgram for ultra-fast Speech-to-Text and Text-to-Speech.
-- **Dynamic Questioning**: Generates questions based on the specific Job Description provided.
-- **Reactive UI**: Svelte-based frontend with real-time audio visualization and activity feed.
-- **Event-Driven Architecture**: WebSocket-based communication handling audio streams and agent events.
+- Voice-first candidate interviews over WebSockets
+- Resume and PDF processing
+- Job-description analysis and role-specific questioning
+- Structured interview timing and session state
+- Real-time speech-to-text and text-to-speech
+- LangGraph-powered interviewer behavior
+- Candidate and interview feedback storage
+- Interview score and evaluation results
+- Real-time audio visualization and pipeline activity
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 ### Backend
-- **Python 3.10+**
-- **FastAPI** (WebSockets & API)
-- **LangChain & LangGraph** (Agent Logic)
-- **Deepgram SDK** (STT & TTS)
-- **Poetry** (Dependency Management)
+
+- Python 3.10+
+- FastAPI
+- WebSockets
+- LangChain and LangGraph
+- Deepgram for speech-to-text
+- Deepgram or ElevenLabs for text-to-speech
+- MongoDB
+- Poetry
 
 ### Frontend
-- **Svelte 5**
-- **TypeScript**
-- **Vite**
-- **TailwindCSS**
 
-## 📋 Prerequisites
+- Svelte 5
+- TypeScript
+- Vite
+- Tailwind CSS
+
+## Prerequisites
 
 - Python 3.10 or higher
-- Node.js & npm
-- [Poetry](https://python-poetry.org/) (for Python dependency management)
-- API Keys for:
-  - [Deepgram](https://deepgram.com/)
-  - OpenAI or Anthropic (depending on the configured LLM)
+- Node.js and npm
+- Poetry
+- MongoDB
+- API keys for the speech and language providers you use
 
-## 📦 Installation
+## Installation
 
 ### 1. Clone the repository
+
 ```bash
 git clone <repository-url>
-cd Shocker-Agent
+cd remnant
 ```
 
-### 2. Backend Setup
-Install the Python dependencies using Poetry:
+### 2. Configure the backend
+
+Install the Python dependencies:
+
 ```bash
 poetry install
 ```
 
-Create a `.env` file in the root directory and add your API keys:
+Create a `.env` file in the repository root:
+
 ```ini
-DEEPGRAM_API_KEY=your_deepgram_key
-OPENAI_API_KEY=your_openai_key
-# or ANTHROPIC_API_KEY=your_anthropic_key
+ENVIRONMENT=development
+
+DEEPGRAM_API_KEY=your_deepgram_api_key
+OPENAI_API_KEY=your_openai_api_key
+# GEMINI_API_KEY=your_gemini_api_key
+# ELEVENLABS_API_KEY=your_elevenlabs_api_key
+
+DATABASE_HOST=mongodb://localhost:27017
+DATABASE_NAME=InfraDB
+DATABASE_AUTH_SOURCE=admin
+# DATABASE_USERNAME=your_mongodb_username
+# DATABASE_PASSWORD=your_mongodb_password
 ```
 
-### 3. Frontend Setup
-Navigate to the web directory and install dependencies:
+The Deepgram API key is used for speech recognition. Configure either OpenAI or Gemini as the language-model provider and optionally set ElevenLabs if the ElevenLabs TTS provider is used.
+
+### 3. Install frontend dependencies
+
 ```bash
 cd web
 npm install
+cd ..
 ```
 
-## 🏃‍♂️ Usage
+You can also install the root development script dependencies:
 
-### Start the Backend
-From the root directory:
+```bash
+npm install
+```
+
+## Running Remnant
+
+### Run everything
+
+From the repository root:
+
+```bash
+npm start
+```
+
+This starts the FastAPI backend on port `8000` and the Vite frontend on port `5173`.
+
+### Run the backend only
+
 ```bash
 poetry run python main.py
 ```
-The server will start at `http://0.0.0.0:8000`.
 
-### Start the Frontend
-In a new terminal, navigate to the `web` directory:
+FastAPI is available at `http://localhost:8000`, and the voice WebSocket endpoint is `ws://localhost:8000/ws`.
+
+### Run the frontend only
+
 ```bash
 cd web
 npm run dev
 ```
-Open your browser and navigate to the local URL provided by Vite (usually `http://localhost:5173`).
 
-## 📂 Project Structure
+Open the URL printed by Vite, usually `http://localhost:5173`.
 
+To connect the frontend to a different backend, set `VITE_WS_URL` in `web/.env`:
+
+```ini
+VITE_WS_URL=wss://your-backend.example/ws
 ```
-Shocker-Agent/
-├── main.py              # Application entry point & WebSocket handler
-├── agent.py             # LangGraph agent definition
-├── prompts.py           # System prompts & TTS guidelines
-├── deepgram_stt.py      # Deepgram integration (STT/TTS)
-├── events.py            # Event definitions for the pipeline
-├── misc/                # Miscellaneous files (e.g., sample JDs)
-├── pyproject.toml       # Python dependencies
-├── web/                 # Svelte Frontend
+
+## Project Structure
+
+```text
+remnant/
+├── main.py              # FastAPI app, REST endpoints, and WebSocket pipeline
+├── agent.py             # LangGraph interviewer agent
+├── prompts.py           # Interview and response prompts
+├── deepgram.py          # Deepgram STT/TTS integration
+├── elevenlabs_tts.py    # ElevenLabs TTS integration
+├── evaluator.py         # Resume and interview evaluation
+├── events.py            # Real-time pipeline event types
+├── schema.py            # API and interview data models
+├── settings.py          # Environment configuration
+├── Database/            # MongoDB connector
+├── misc/                # Example job descriptions
+├── web/
 │   ├── src/
-│   │   ├── App.svelte       # Main component
+│   │   ├── App.svelte       # Main application
 │   │   ├── lib/
-│   │   │   ├── components/  # UI Components (Visualizer, Controls, etc.)
-│   │   │   ├── audio/       # Audio capture & playback logic
-│   │   │   ├── websocket.ts # WebSocket client logic
-│   │   │   └── stores/      # Svelte stores
+│   │   │   ├── audio/      # Microphone capture and playback
+│   │   │   ├── components/ # Interview UI components
+│   │   │   ├── stores/     # Svelte application state
+│   │   │   └── websocket.ts
 │   └── package.json
-└── README.md
+└── package.json         # Combined development scripts
 ```
 
-## 🤝 Contributing
+## Production Deployment
 
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-## 📄 License
-
-[MIT](LICENSE)
+See [DEPLOYMENT.md](DEPLOYMENT.md) for the recommended Railway/Render backend and Vercel frontend deployment flow.
