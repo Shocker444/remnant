@@ -1,9 +1,9 @@
 [tool.poetry]
 package-mode = false
-name = "shocker agent"
+name = "remnant"
 version = "0.1.0"
 description = ""
-authors = ["Shocker <donaldesset04@outlook.com>"]
+authors = ["Remnant <donaldesset04@outlook.com>"]
 readme = "README.md"
 
 [tool.poetry.dependencies]

@@ -20,9 +20,9 @@ We recommend [Railway](https://railway.app/) as it automatically detects the con
     *   `DEEPGRAM_API_KEY`: Your Deepgram API Key.
     *   `OPENAI_API_KEY` (or `ANTHROPIC_API_KEY`): Your LLM API Key.
 6.  **Build Command**: Railway should auto-detect the `Dockerfile` or `poetry.lock`. Ensure it uses the Dockerfile for best results.
-7.  **Watch the deployment**. Once successful, Railway will give you a public URL (e.g., `https://shocker-agent-production.up.railway.app`).
+7.  **Watch the deployment**. Once successful, Railway will give you a public URL (e.g., `https://remnant-production.up.railway.app`).
 
-**Note:** You need the `wss://` version of this URL for the frontend. (e.g., `wss://shocker-agent-production.up.railway.app/ws`).
+**Note:** You need the `wss://` version of this URL for the frontend. (e.g., `wss://remnant-production.up.railway.app/ws`).
 
 ---
 
@@ -39,7 +39,7 @@ Now that your backend is running, deploy the frontend.
     *   **Output Directory**: `dist` (Default).
 4.  **Environment Variables**:
     *   Add a new variable named `VITE_WS_URL`.
-    *   Value: The WebSocket URL of your backend (e.g., `wss://shocker-agent-production.up.railway.app/ws`).
+    *   Value: The WebSocket URL of your backend (e.g., `wss://remnant-production.up.railway.app/ws`).
 5.  Click **Deploy**.
 
 ---

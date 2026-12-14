@@ -31,11 +31,11 @@
       <h1
         class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2"
       >
-        Shocker
+        Remnant
         <span
           class="hidden sm:inline-flex text-[9px] sm:text-[10px] font-mono font-bold text-neutral-400 bg-white/10 px-1.5 py-0.5 rounded border border-white/10"
         >
-          AGENT.v1.1
+          REMNANT.v1.1
         </span>
       </h1>
       <p class="hidden md:block text-[10px] text-neutral-400 font-mono tracking-widest uppercase truncate">
@@ -127,7 +127,7 @@
         <h3 class="text-xl font-bold text-white flex items-center gap-2">
           Changelog
         </h3>
-        <p class="text-sm text-neutral-400 mt-1">Here's what's new in Shocker:</p>
+        <p class="text-sm text-neutral-400 mt-1">Here's what's new in Remnant:</p>
       </div>
       <form method="dialog">
         <button

@@ -1,5 +1,5 @@
 {
-  "name": "root-orchestrator",
+  "name": "remnant",
   "version": "1.0.0",
   "scripts": {
     "dev:backend": "uvicorn main:app --reload --port 8000",

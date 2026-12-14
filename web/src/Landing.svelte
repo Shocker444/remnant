@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import heroImage from './assets/shocker_hero_v7.png';
+    import heroImage from './assets/remnant_hero.png';
 
     let { onNavigate } = $props<{ onNavigate: (view: string) => void }>();
 
@@ -73,9 +73,9 @@
     }
 
     const steps = [
-        { num: '01', title: 'Paste your Job Description', desc: 'Drop in the role requirements. Shocker extracts the must-haves, nice-to-haves, and technical criteria automatically.' },
+        { num: '01', title: 'Paste your Job Description', desc: 'Drop in the role requirements. Remnant extracts the must-haves, nice-to-haves, and technical criteria automatically.' },
         { num: '02', title: 'Upload a Resume', desc: 'Attach the candidate\'s CV. The system maps their experience against the role in real-time.' },
-        { num: '03', title: 'Start the Interview', desc: 'Hit go. Shocker runs a structured, conversational technical interview — complete with follow-ups and probing questions.' },
+        { num: '03', title: 'Start the Interview', desc: 'Hit go. Remnant runs a structured, conversational technical interview — complete with follow-ups and probing questions.' },
         { num: '04', title: 'Get a Scored Report', desc: 'When time\'s up, receive a detailed evaluation: skill matches, qualitative notes, and a hire recommendation.' },
     ];
 </script>
@@ -96,7 +96,7 @@
                 <div class="w-8 h-8 rounded-[10px] bg-[#0b7569] flex items-center justify-center group-hover:bg-[#086358] transition-colors">
                     <div class="w-2.5 h-2.5 bg-white rounded-full"></div>
                 </div>
-                <span class="text-2xl font-bold tracking-tight text-[#111827]">Shocker</span>
+                <span class="text-2xl font-bold tracking-tight text-[#111827]">Remnant</span>
             </button>
 
             <!-- Center Links -->
@@ -135,7 +135,7 @@
                 </h1>
 
                 <p class="text-lg text-[#4b5563] font-normal leading-relaxed max-w-[480px] mb-10">
-                    Conduct deep, conversational interviews at scale. Shocker feels like talking to your most empathetic recruiter—curious, unbiased, and relentlessly focused on finding true potential.
+                    Conduct deep, conversational interviews at scale. Remnant feels like talking to your most empathetic interviewer—curious, unbiased, and relentlessly focused on finding true potential.
                 </p>
 
                 <!-- CTAs -->
@@ -168,7 +168,7 @@
             <div class="relative w-full max-w-[650px] h-[550px] lg:h-[650px] mx-auto flex items-center justify-center mt-10 lg:mt-0" use:scalePop={{ delay: 400, duration: 1200 }}>
                 <!-- Main Image -->
                 <div class="w-full h-auto p-2 lg:p-4">
-                    <img src={heroImage} alt="Shocker AI Interviewer" class="w-full h-auto object-contain rounded-[2rem] shadow-[0_20px_50px_-12px_rgba(0,0,0,0.15)] hero-image-anim" />
+                    <img src={heroImage} alt="Remnant AI Voice Interviewer" class="w-full h-auto object-contain rounded-[2rem] shadow-[0_20px_50px_-12px_rgba(0,0,0,0.15)] hero-image-anim" />
                 </div>
 
                 <!-- Floating Element 1 (Top Right) -->
@@ -193,7 +193,7 @@
                                 <div class="w-2 h-2 bg-[#0b7569] rounded-full"></div>
                             </div>
                             <div>
-                                <span class="text-xs font-bold text-gray-900 mb-1 block">Shocker</span>
+                                <span class="text-xs font-bold text-gray-900 mb-1 block">Remnant</span>
                                 <p class="text-[13px] text-gray-600 leading-relaxed font-medium">That's a fascinating approach to the caching problem. Could you walk me through how you handled the invalidation edge cases?</p>
                             </div>
                         </div>
@@ -253,7 +253,7 @@
                             <svg class="w-6 h-6 text-[#0b7569]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
                         </div>
                         <h3 class="text-xl font-bold text-[#111827] mb-3 tracking-tight">JD-driven context</h3>
-                        <p class="text-[#4b5563] leading-relaxed">Paste a Job Description. Shocker generates targeted questions and evaluation criteria tailored to the role.</p>
+                        <p class="text-[#4b5563] leading-relaxed">Paste a Job Description. Remnant generates targeted questions and evaluation criteria tailored to the role.</p>
                     </div>
                 </div>
 
@@ -318,7 +318,7 @@
                 Ready to meet your new favorite<br/>interviewer?
             </h2>
             <p class="text-lg md:text-xl text-gray-500 max-w-2xl font-normal leading-relaxed mb-4">
-                Stop losing great candidates to slow processes. Let Shocker conduct thoughtful, rigorous interviews 24/7.
+                Stop losing great candidates to slow processes. Let Remnant conduct thoughtful, rigorous interviews 24/7.
             </p>
             <div class="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
                 <button onclick={() => onNavigate('app')} class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-3.5 bg-[#0b7569] text-white font-semibold rounded-full hover:bg-[#096358] transition-all border-none cursor-pointer text-[15px]">
@@ -341,7 +341,7 @@
                 <div class="w-7 h-7 rounded-[8px] bg-[#0b7569] flex items-center justify-center group-hover:bg-[#086358] transition-colors">
                     <div class="w-2 h-2 bg-white rounded-full"></div>
                 </div>
-                <span class="text-lg font-bold tracking-tight text-[#111827]">Shocker</span>
+                <span class="text-lg font-bold tracking-tight text-[#111827]">Remnant</span>
             </button>
 
             <!-- Links -->
@@ -352,7 +352,7 @@
             </div>
 
             <!-- Copyright -->
-            <span class="text-[14px] text-gray-400">© 2026 Shocker Agent Inc.</span>
+            <span class="text-[14px] text-gray-400">© 2026 Remnant.</span>
         </div>
     </footer>
 </div>

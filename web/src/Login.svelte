@@ -129,7 +129,7 @@
                     <div class="mt-2 flex flex-col gap-2" in:fade={{duration: 200}}>
                         <label class="flex items-start gap-2 cursor-pointer">
                             <input type="checkbox" class="mt-1 accent-[#00e5a3]" required />
-                            <span class="text-xs text-gray-600">I agree to Shocker's <a href="#/" class="text-[#2a30b0] hover:underline">Terms & Conditions</a> and <a href="#/" class="text-[#2a30b0] hover:underline">Privacy Policy</a>.</span>
+                            <span class="text-xs text-gray-600">I agree to Remnant's <a href="#/" class="text-[#2a30b0] hover:underline">Terms & Conditions</a> and <a href="#/" class="text-[#2a30b0] hover:underline">Privacy Policy</a>.</span>
                         </label>
                     </div>
                 {/if}
